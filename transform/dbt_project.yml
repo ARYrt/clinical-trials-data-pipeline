@@ -1,0 +1,11 @@
+name: trials
+version: "1.0"
+profile: trials
+flags:
+  send_anonymous_usage_stats: false
+models:
+  trials:
+    staging: {+materialized: view, +schema: staging}
+    marts: {+materialized: table, +schema: marts}
+seeds:
+  trials: {+schema: staging}
