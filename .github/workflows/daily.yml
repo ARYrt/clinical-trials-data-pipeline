@@ -1,0 +1,58 @@
+name: Daily update
+
+# GitHub runs the schedule only from the default branch, which is main (production).
+on:
+  schedule:
+    - cron: "23 13 * * *" # 8:23 in Colombia
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Download everything again
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-update
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt
+
+      # Brings back the last good data. If GitHub has deleted it, the run downloads everything.
+      - uses: actions/cache/restore@v6
+        with:
+          path: data
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: data-
+
+      - name: Update
+        env:
+          FULL: ${{ inputs.full && '--full' || '' }}
+        run: python -m trials update $FULL
+
+      # These steps run only if the update worked, so bad data is never saved.
+      - uses: actions/cache/save@v6
+        with:
+          path: data
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Collect the report
+        run: |
+          mkdir report
+          cp "data/releases/$(cat data/current)"/{report.html,summary.json} report/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: report
+          path: report
+          retention-days: 14

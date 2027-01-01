@@ -1,0 +1,106 @@
+{% macro bars(caption, heading, rows) %}
+<table class="bars">
+  <caption class="hidden">{{ caption }}</caption>
+  <thead class="hidden"><tr><th scope="col">{{ heading }}</th><th scope="col">Studies</th></tr></thead>
+  <tbody>
+  {% set top = rows | map(attribute="studies") | max %}
+  {% for row in rows %}
+    <tr>
+      <th scope="row">{{ row.name }}</th>
+      <td><span class="bar" style="--size: {{ (100 * row.studies / top) | round(2) if top else 0 }}"></span><span class="value">{{ "{:,}".format(row.studies) }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Clinical studies looking for participants in Latin America</title>
+<style>
+:root { color-scheme: dark; --ground: #08191d; --ink: #e4f0ee; --soft: #9db8b6; --line: #234147; --mark: #2f9e8c; --link: #86d6c8; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1.0625rem/1.6 system-ui, sans-serif; }
+main, footer { width: min(100% - 2.5rem, 68rem); margin-inline: auto; }
+h1, h2 { margin: 0; line-height: 1.15; text-wrap: balance; letter-spacing: -0.015em; }
+h1 { font-size: clamp(1.8rem, 1.2rem + 2.6vw, 3rem); max-width: 22ch; }
+h2 { font-size: 1.4rem; }
+p { margin: 0.5rem 0 0; max-width: 62ch; text-wrap: pretty; }
+a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 2px; }
+time { white-space: nowrap; }
+.soft { color: var(--soft); }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+header { padding-block: clamp(2.5rem, 7vw, 5rem) clamp(2rem, 5vw, 3.5rem); }
+.total { display: block; font-size: clamp(3.5rem, 2rem + 7vw, 6.5rem); font-weight: 650; line-height: 1; letter-spacing: -0.03em; margin-bottom: 0.15em; }
+.charts { display: grid; gap: clamp(2.5rem, 6vw, 4rem) clamp(2rem, 6vw, 5rem); }
+section { border-top: 1px solid var(--line); padding-top: 1.5rem; min-width: 0; }
+.bars { width: 100%; border-collapse: collapse; margin-top: 1.25rem; }
+.bars th { text-align: left; font-weight: 400; padding: 0.3rem 1rem 0.3rem 0; width: 42%; line-height: 1.3; }
+.bars td { padding: 0.3rem 0; }
+.bars .bar { display: inline-block; vertical-align: middle; height: 16px; width: calc((100% - 4rem) * var(--size) / 100); background: var(--mark); border-radius: 0 4px 4px 0; }
+.bars .value { padding-left: 0.6rem; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.newest, .about { margin-top: clamp(2.5rem, 6vw, 4rem); }
+.newest ul { list-style: none; margin: 1rem 0 0; padding: 0; }
+.newest li { padding-block: 0.9rem; border-top: 1px solid var(--line); }
+.newest li:first-child { border-top: 0; }
+.newest li a { display: block; max-width: 75ch; overflow-wrap: anywhere; }
+footer { padding-bottom: 4rem; }
+@media (min-width: 52rem) { .charts { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1><span class="total">{{ "{:,}".format(open_studies) }}</span> clinical studies are looking for participants in Latin America</h1>
+  <p>In Argentina, Brazil, Chile, Colombia, Mexico and Peru.</p>
+  <p class="soft">Source: <a href="https://clinicaltrials.gov/">ClinicalTrials.gov</a>, data from <time>{{ data_date }}</time>. Processed on <time>{{ processed_date }}</time>.</p>
+</header>
+
+<div class="charts">
+  <section>
+    <h2>Where they are</h2>
+    <p class="soft">Open studies in each country. One study can be open in several.</p>
+    {{ bars("Open studies by country", "Country", countries) }}
+  </section>
+  <section>
+    <h2>How far along they are</h2>
+    <p class="soft">“No phase” is mostly for studies that do not test a medicine, such as devices or habits.</p>
+    {{ bars("Open studies by phase", "Phase", phases) }}
+  </section>
+  <section>
+    <h2>What they study most</h2>
+    <p class="soft">The {{ conditions | length }} conditions with the most open studies. One study can list several.</p>
+    {{ bars("Open studies by condition", "Condition", conditions) }}
+  </section>
+  <section>
+    <h2>Registered each year</h2>
+    <p class="soft">All studies with a site in the six countries, open or not, by the year they were first published. {{ years[-1].name }} goes up to {{ data_date }}.</p>
+    {{ bars("Studies registered by year", "Year", years) }}
+  </section>
+</div>
+
+<section class="newest">
+  <h2>Newest open studies</h2>
+  <ul>
+  {% for study in newest %}
+    <li><a href="https://clinicaltrials.gov/study/{{ study.nct_id }}">{{ study.title }}</a> <span class="soft">{{ study.countries | join(", ") }}. First published {{ study.first_posted }}.</span></li>
+  {% endfor %}
+  </ul>
+</section>
+</main>
+
+<footer>
+  <section class="about">
+    <h2>About this data</h2>
+    <p>A study counts as open when it is recruiting and at least one of its sites in these countries is recruiting too. Sites report this themselves, and some update late.</p>
+    <p>Changes made to the original data: only sites in these six countries are kept, and different names for the same condition are joined when they are common. Names, emails and phones of study contacts are not downloaded.</p>
+    <p>This page is not medical advice. Talk to a doctor before you join a study. It is not connected to ClinicalTrials.gov or the U.S. National Library of Medicine.</p>
+  </section>
+</footer>
+</body>
+</html>
