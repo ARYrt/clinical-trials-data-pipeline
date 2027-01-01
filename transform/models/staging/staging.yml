@@ -1,0 +1,64 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: studies
+        columns:
+          - name: nct_id
+            data_tests: [unique, not_null]
+      - name: run
+
+models:
+  - name: stg_studies
+    columns:
+      - name: nct_id
+        data_tests: [unique, not_null]
+      - name: title
+        data_tests: [not_null]
+      - name: first_posted
+        data_tests: [not_null]
+      - name: overall_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - ACTIVE_NOT_RECRUITING
+                  - APPROVED_FOR_MARKETING
+                  - AVAILABLE
+                  - COMPLETED
+                  - ENROLLING_BY_INVITATION
+                  - NOT_YET_RECRUITING
+                  - NO_LONGER_AVAILABLE
+                  - RECRUITING
+                  - SUSPENDED
+                  - TEMPORARILY_NOT_AVAILABLE
+                  - TERMINATED
+                  - UNKNOWN
+                  - WITHDRAWN
+                  - WITHHELD
+  - name: stg_study_sites
+    columns:
+      - name: nct_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_studies'), field: nct_id}
+      - name: country
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Argentina, Brazil, Chile, Colombia, Mexico, Peru]
+  - name: stg_study_conditions
+    columns:
+      - name: nct_id
+        data_tests: [not_null]
+      - name: condition_name
+        data_tests: [not_null]
+  - name: stg_study_phases
+    columns:
+      - name: nct_id
+        data_tests: [unique, not_null]

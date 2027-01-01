@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: open_studies
+    columns:
+      - name: nct_id
+        data_tests: [unique, not_null]
+  - name: open_by_country
+    columns:
+      - name: country
+        data_tests: [unique, not_null]
+  - name: open_by_phase
+    columns:
+      - name: phase
+        data_tests: [unique, not_null]
+  - name: open_by_condition
+    columns:
+      - name: condition_name
+        data_tests: [unique, not_null]
+  - name: registered_by_year
+    columns:
+      - name: registered_year
+        data_tests: [unique, not_null]

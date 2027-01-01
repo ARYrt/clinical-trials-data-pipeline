@@ -1,0 +1,50 @@
+name: Tests
+
+on:
+  pull_request:
+    branches: [qa, main]
+  push:
+    branches: [qa]
+
+permissions:
+  contents: read
+
+jobs:
+  promotion:
+    name: Right branch order
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Only dev goes to qa, only qa goes to main
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          case "$BASE" in
+            qa) want=dev ;;
+            main) want=qa ;;
+          esac
+          if [ "$HEAD" != "$want" ] || [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::Only '$want' can be merged into '$BASE'."
+            exit 1
+          fi
+          echo "OK: $want to $BASE"
+
+  pipeline:
+    name: Pipeline tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Code style
+        run: ruff check . && ruff format --check .
+      - name: Tests, with invented data
+        run: python -m pytest
