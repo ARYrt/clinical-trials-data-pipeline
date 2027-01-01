@@ -3,6 +3,8 @@
 Which clinical studies are looking for participants in Latin America today?
 This project answers that every day for Argentina, Brazil, Chile, Colombia, Mexico and Peru. It reads the public registry [ClinicalTrials.gov](https://clinicaltrials.gov/), checks the data and makes one report page.
 
+**[See today's report](https://aryrt.github.io/clinical-trials-data-pipeline/)**
+
 Ary directs the project, and Claude, an AI model made by Anthropic, wrote the code.
 
 ## How it works
@@ -19,6 +21,8 @@ flowchart LR
 2. **Compare.** A list of changes does not show studies that left the registry or moved out of these countries. Each run also gets the full list of study IDs, adds what is missing and removes what is gone.
 3. **Model and test.** [dbt](https://docs.getdbt.com/) builds the tables in [DuckDB](https://duckdb.org/), a database in one file, and tests them.
 4. **Publish.** Everything happens in a new folder. The project switches to it only when every step has worked, so an error never damages the good data. The previous release is kept too.
+
+GitHub Actions runs this every day at 8:23 in Colombia, and after each change to `main`. Then it puts the report on GitHub Pages.
 
 ## Run it
 
@@ -59,6 +63,7 @@ The update prints where the report is. Open it in a browser.
 - Sites report their own status, and some update late.
 - Conditions are free text. `transform/seeds/condition_names.csv` joins the most common names for the same condition, but not all of them.
 - A study is counted in the year it was first published, even if it added a site in these countries later.
+- GitHub pauses the daily run if the repository has no activity for 60 days. The date on the report shows if it is old.
 - This is not medical advice.
 
 ## The data
