@@ -2,6 +2,8 @@ name: Daily update
 
 # GitHub runs the schedule only from the default branch, which is main (production).
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: "23 13 * * *" # 8:23 in Colombia
   workflow_dispatch:
@@ -50,9 +52,24 @@ jobs:
       - name: Collect the report
         run: |
           mkdir report
-          cp "data/releases/$(cat data/current)"/{report.html,summary.json} report/
-      - uses: actions/upload-artifact@v7
+          release="data/releases/$(cat data/current)"
+          cp "$release/report.html" report/index.html
+          cp "$release/summary.json" report/
+      - uses: actions/upload-pages-artifact@v5
         with:
-          name: report
           path: report
-          retention-days: 14
+
+  publish:
+    name: Publish the report
+    needs: update
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5
